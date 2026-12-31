@@ -6,6 +6,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.routers import auth, users
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +14,9 @@ app = FastAPI(
     title="Task Management API",
     version="1.0.0"
 )
+
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
+app.include_router(users.router, prefix="/api/v1/users", tags=["users"])
 
 
 @app.get("/")
