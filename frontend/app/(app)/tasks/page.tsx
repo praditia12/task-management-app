@@ -10,7 +10,7 @@ import {
   Search,
   Trash2,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { TaskDialog } from "@/components/tasks/task-dialog";
@@ -48,6 +48,7 @@ export default function TasksPage() {
   const [notice, setNotice] = useState("");
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const taskRequestVersion = useRef(0);
 
   const filters = useMemo<TaskFilters>(
     () => ({
@@ -63,14 +64,22 @@ export default function TasksPage() {
   );
 
   const loadTasks = useCallback(async () => {
+    const requestVersion = ++taskRequestVersion.current;
     setIsLoading(true);
     setError("");
     try {
-      setResponse(await taskService.list(filters));
+      const nextResponse = await taskService.list(filters);
+      if (requestVersion === taskRequestVersion.current) {
+        setResponse(nextResponse);
+      }
     } catch (loadError) {
-      setError(getApiErrorMessage(loadError));
+      if (requestVersion === taskRequestVersion.current) {
+        setError(getApiErrorMessage(loadError));
+      }
     } finally {
-      setIsLoading(false);
+      if (requestVersion === taskRequestVersion.current) {
+        setIsLoading(false);
+      }
     }
   }, [filters]);
 
@@ -82,7 +91,10 @@ export default function TasksPage() {
     const timer = window.setTimeout(() => {
       void loadTasks();
     }, search ? 250 : 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      taskRequestVersion.current += 1;
+    };
   }, [isAuthLoading, loadTasks, search, user]);
 
   useEffect(() => {
