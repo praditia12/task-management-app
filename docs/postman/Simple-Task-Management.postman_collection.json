@@ -1,0 +1,737 @@
+{
+  "info": {
+    "_postman_id": "b9c9b709-d0c5-4e19-9b67-759a2cedb66e",
+    "name": "Simple Task Management",
+    "description": "Collection dokumentasi untuk endpoint FastAPI yang tersedia. Sebelum menjalankan Login, ganti email dan password contoh di body dengan akun seed lokal. Login menyimpan access_token dan user_id ke collection variables. Jalankan Login sebelum request terproteksi. Create Task menyimpan task_id untuk Detail, Update, Update Status, dan Delete; request tersebut juga dapat dijalankan mandiri setelah task_id diisi dengan ID task yang sudah ada. Contoh response menunjukkan bentuk schema aktual, bukan data yang dijamin ada di database.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "task_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "description": "Public endpoint. Ganti nilai email/password contoh dengan kredensial akun seed lokal. Pada respons 200, test script menyimpan access_token dan user.id ke collection variables.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Login returns a bearer access token and user', function () { pm.expect(body.access_token).to.be.a('string').and.not.empty; pm.expect(body.token_type).to.eql('bearer'); pm.expect(body.user).to.be.an('object'); pm.expect(body.user.id).to.exist; });",
+                  "if (pm.response.code === 200 && body && body.access_token && body.user) { pm.collectionVariables.set('access_token', body.access_token); pm.collectionVariables.set('user_id', String(body.user.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"REPLACE_WITH_LOCAL_SEED_PASSWORD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "POST /api/v1/auth/login. Email harus valid dan password berupa string. Respons 401 berbentuk {\"detail\":\"Incorrect email or password\"} untuk kredensial yang salah."
+          },
+          "response": [
+            {
+              "name": "200 Login successful",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"<local seed password>\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/auth/login"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"access_token\": \"<JWT returned by API>\",\n  \"token_type\": \"bearer\",\n  \"user\": {\n    \"id\": 1,\n    \"name\": \"Administrator\",\n    \"email\": \"admin@example.com\",\n    \"role\": \"admin\",\n    \"created_at\": \"2027-01-01T09:00:00\",\n    \"updated_at\": \"2027-01-01T09:00:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get current user",
+          "description": "Protected endpoint. Requires a valid Bearer access_token. Returns the authenticated UserRead fields and never returns password_hash.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('User response has expected fields and no password hash', function () { pm.expect(body).to.have.property('id'); pm.expect(body).to.have.property('name'); pm.expect(body).to.have.property('email'); pm.expect(body).to.have.property('role'); pm.expect(body).not.to.have.property('password_hash'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "GET /api/v1/auth/me. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 Current user",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/v1/auth/me"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 1,\n  \"name\": \"Administrator\",\n  \"email\": \"admin@example.com\",\n  \"role\": \"admin\",\n  \"created_at\": \"2027-01-01T09:00:00\",\n  \"updated_at\": \"2027-01-01T09:00:00\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "List users",
+          "description": "Protected endpoint. Returns users ordered by id. UserRead responses include id, name, email, role, created_at, updated_at; password_hash is excluded.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('array'); });",
+                  "pm.test('User records do not expose password hash', function () { body.forEach(function (user) { pm.expect(user).to.have.property('id'); pm.expect(user).to.have.property('name'); pm.expect(user).to.have.property('email'); pm.expect(user).to.have.property('role'); pm.expect(user).not.to.have.property('password_hash'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users"
+              ]
+            },
+            "description": "GET /api/v1/users. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 User list",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/v1/users"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "[\n  {\n    \"id\": 1,\n    \"name\": \"Administrator\",\n    \"email\": \"admin@example.com\",\n    \"role\": \"admin\",\n    \"created_at\": \"2027-01-01T09:00:00\",\n    \"updated_at\": \"2027-01-01T09:00:00\"\n  },\n  {\n    \"id\": 2,\n    \"name\": \"John Doe\",\n    \"email\": \"john@example.com\",\n    \"role\": \"user\",\n    \"created_at\": \"2027-01-01T09:00:00\",\n    \"updated_at\": \"2027-01-01T09:00:00\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get user by ID",
+          "description": "Protected endpoint. Uses user_id, automatically populated from a successful Login response. Returns 404 with {\"detail\":\"User not found\"} when the ID does not exist.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('User response has expected fields and no password hash', function () { pm.expect(body).to.have.property('id'); pm.expect(body).to.have.property('name'); pm.expect(body).to.have.property('email'); pm.expect(body).to.have.property('role'); pm.expect(body).not.to.have.property('password_hash'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "users",
+                "{{user_id}}"
+              ]
+            },
+            "description": "GET /api/v1/users/{user_id}. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 User detail",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/v1/users/{{user_id}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 1,\n  \"name\": \"Administrator\",\n  \"email\": \"admin@example.com\",\n  \"role\": \"admin\",\n  \"created_at\": \"2027-01-01T09:00:00\",\n  \"updated_at\": \"2027-01-01T09:00:00\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "List tasks",
+          "description": "Protected endpoint. Optional query parameters: status (todo, in_progress, done), assignee_id (>0), search (1-200 characters), page (>=1, default 1), limit (1-100, default 10). All are included below as editable examples; remove or change any filter as needed.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Task list has pagination fields and valid task items', function () { pm.expect(body.items).to.be.an('array'); pm.expect(body.total).to.be.a('number'); pm.expect(body.page).to.be.a('number'); pm.expect(body.limit).to.be.a('number'); pm.expect(body.total_pages).to.be.a('number'); body.items.forEach(function (task) { pm.expect(task).to.have.property('id'); pm.expect(task).to.have.property('title'); pm.expect(task).to.have.property('status'); pm.expect(task).to.have.property('deadline'); pm.expect(task.assignee).to.have.property('id'); pm.expect(task.assignee).to.have.property('name'); }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tasks?status=todo&assignee_id={{user_id}}&search=task&page=1&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "todo",
+                  "description": "Optional: todo, in_progress, or done."
+                },
+                {
+                  "key": "assignee_id",
+                  "value": "{{user_id}}",
+                  "description": "Optional positive integer; user_id is set by Login."
+                },
+                {
+                  "key": "search",
+                  "value": "task",
+                  "description": "Optional title substring, 1-200 characters."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Optional integer >= 1; default 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Optional integer from 1 to 100; default 10."
+                }
+              ]
+            },
+            "description": "GET /api/v1/tasks. Requires Authorization: Bearer {{access_token}}. Hapus parameter query opsional yang tidak ingin diterapkan."
+          },
+          "response": [
+            {
+              "name": "200 Task list",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/v1/tasks?status=todo&page=1&limit=10"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"items\": [\n    {\n      \"id\": 1,\n      \"title\": \"Prepare project update\",\n      \"description\": \"Collect the latest progress for the team.\",\n      \"status\": \"todo\",\n      \"deadline\": \"2030-01-15\",\n      \"assignee\": {\n        \"id\": 2,\n        \"name\": \"John Doe\"\n      },\n      \"created_at\": \"2027-01-01T09:00:00\",\n      \"updated_at\": \"2027-01-01T09:00:00\"\n    }\n  ],\n  \"total\": 1,\n  \"page\": 1,\n  \"limit\": 10,\n  \"total_pages\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get task by ID",
+          "description": "Protected endpoint. Uses task_id saved by Create task or set task_id manually to an existing task. Returns 404 with {\"detail\":\"Task not found\"} for an unknown ID.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Task response has required fields', function () { pm.expect(body).to.have.property('id'); pm.expect(body).to.have.property('title'); pm.expect(body).to.have.property('description'); pm.expect(body).to.have.property('status'); pm.expect(body).to.have.property('deadline'); pm.expect(body.assignee).to.have.property('id'); pm.expect(body.assignee).to.have.property('name'); pm.expect(body).to.have.property('created_at'); pm.expect(body).to.have.property('updated_at'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "GET /api/v1/tasks/{task_id}. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 Task detail",
+              "originalRequest": {
+                "method": "GET",
+                "url": "{{base_url}}/api/v1/tasks/{{task_id}}"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"id\": 1,\n  \"title\": \"Prepare project update\",\n  \"description\": \"Collect the latest progress for the team.\",\n  \"status\": \"todo\",\n  \"deadline\": \"2030-01-15\",\n  \"assignee\": {\n    \"id\": 2,\n    \"name\": \"John Doe\"\n  },\n  \"created_at\": \"2027-01-01T09:00:00\",\n  \"updated_at\": \"2027-01-01T09:00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create task",
+          "description": "Protected endpoint. Requires an existing positive assignee_id, a nonblank title of at most 200 characters, supported status, and valid date. On success saves returned data.id to task_id.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Created task response has required fields', function () { pm.expect(body.message).to.eql('Task created successfully'); pm.expect(body.data).to.be.an('object'); pm.expect(body.data).to.have.property('id'); pm.expect(body.data).to.have.property('title'); pm.expect(body.data).to.have.property('status'); pm.expect(body.data.assignee).to.have.property('id'); pm.expect(body.data.assignee).to.have.property('name'); });",
+                  "if (pm.response.code === 201 && body && body.data && body.data.id) { pm.collectionVariables.set('task_id', String(body.data.id)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Prepare project update\",\n  \"description\": \"Collect the latest progress for the team.\",\n  \"status\": \"todo\",\n  \"deadline\": \"2030-01-15\",\n  \"assignee_id\": {{user_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks"
+              ]
+            },
+            "description": "POST /api/v1/tasks. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "201 Task created",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Prepare project update\",\n  \"description\": \"Collect the latest progress for the team.\",\n  \"status\": \"todo\",\n  \"deadline\": \"2030-01-15\",\n  \"assignee_id\": 2\n}"
+                },
+                "url": "{{base_url}}/api/v1/tasks"
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Task created successfully\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Prepare project update\",\n    \"description\": \"Collect the latest progress for the team.\",\n    \"status\": \"todo\",\n    \"deadline\": \"2030-01-15\",\n    \"assignee\": {\n      \"id\": 2,\n      \"name\": \"John Doe\"\n    },\n    \"created_at\": \"2027-01-01T09:00:00\",\n    \"updated_at\": \"2027-01-01T09:00:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update task",
+          "description": "Protected endpoint. PUT requires the complete TaskUpdate body, including title, description (may be null), status, deadline, and an existing positive assignee_id. Uses task_id from Create task or a manually supplied existing ID.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Updated task response has required fields', function () { pm.expect(body.message).to.eql('Task updated successfully'); pm.expect(body.data).to.have.property('id'); pm.expect(body.data).to.have.property('title'); pm.expect(body.data).to.have.property('status'); pm.expect(body.data.assignee).to.have.property('id'); pm.expect(body.data.assignee).to.have.property('name'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Prepare updated project report\",\n  \"description\": \"Include current progress and next steps.\",\n  \"status\": \"in_progress\",\n  \"deadline\": \"2030-01-20\",\n  \"assignee_id\": {{user_id}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "PUT /api/v1/tasks/{task_id}. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 Task updated",
+              "originalRequest": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"title\": \"Prepare updated project report\",\n  \"description\": \"Include current progress and next steps.\",\n  \"status\": \"in_progress\",\n  \"deadline\": \"2030-01-20\",\n  \"assignee_id\": 2\n}"
+                },
+                "url": "{{base_url}}/api/v1/tasks/1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Task updated successfully\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Prepare updated project report\",\n    \"description\": \"Include current progress and next steps.\",\n    \"status\": \"in_progress\",\n    \"deadline\": \"2030-01-20\",\n    \"assignee\": {\n      \"id\": 2,\n      \"name\": \"John Doe\"\n    },\n    \"created_at\": \"2027-01-01T09:00:00\",\n    \"updated_at\": \"2027-01-01T10:00:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update task status",
+          "description": "Protected endpoint. Body contains only status, one of todo, in_progress, or done. Uses task_id from Create task or a manually supplied existing ID.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Status update returns a task with supported status', function () { pm.expect(body.message).to.eql('Task status updated successfully'); pm.expect(body.data).to.be.an('object'); pm.expect(body.data.status).to.be.oneOf(['todo', 'in_progress', 'done']); pm.expect(body.data.assignee).to.have.property('id'); pm.expect(body.data.assignee).to.have.property('name'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"done\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/tasks/{{task_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{task_id}}",
+                "status"
+              ]
+            },
+            "description": "PATCH /api/v1/tasks/{task_id}/status. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 Task status updated",
+              "originalRequest": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"done\"\n}"
+                },
+                "url": "{{base_url}}/api/v1/tasks/1/status"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Task status updated successfully\",\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Prepare updated project report\",\n    \"description\": \"Include current progress and next steps.\",\n    \"status\": \"done\",\n    \"deadline\": \"2030-01-20\",\n    \"assignee\": {\n      \"id\": 2,\n      \"name\": \"John Doe\"\n    },\n    \"created_at\": \"2027-01-01T09:00:00\",\n    \"updated_at\": \"2027-01-01T10:15:00\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete task",
+          "description": "Protected endpoint. Deletes task_id from Create task or a manually supplied existing ID. DELETE returns HTTP 200 with a message response; it does not return 204.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "let body;",
+                  "pm.test('Response is valid JSON', function () { body = pm.response.json(); pm.expect(body).to.be.an('object'); });",
+                  "pm.test('Delete returns the backend message', function () { pm.expect(body.message).to.eql('Task deleted successfully'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "DELETE /api/v1/tasks/{task_id}. Requires Authorization: Bearer {{access_token}}."
+          },
+          "response": [
+            {
+              "name": "200 Task deleted",
+              "originalRequest": {
+                "method": "DELETE",
+                "url": "{{base_url}}/api/v1/tasks/1"
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n  \"message\": \"Task deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
